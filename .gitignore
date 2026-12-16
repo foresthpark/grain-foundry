@@ -1,1 +1,8 @@
 docs
+icc-profiles
+base-icc-profiles
+HaldCLUT
+.build
+.swiftpm
+out
+.DS_Store
