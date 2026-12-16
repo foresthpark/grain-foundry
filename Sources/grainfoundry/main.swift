@@ -94,7 +94,7 @@ struct LookSource {
         try url.map(HaldCLUT.init(contentsOf:)) ?? HaldCLUT.identity(level: 8)
     }
 
-    var credit: String { url.map(lookCredit) ?? "Look: identity (no change), Grain Foundry test profile" }
+    var credit: String { url.map(LookLibrary.credit(for:)) ?? "Look: identity (no change), Grain Foundry test profile" }
 }
 
 /// Expands `identity`, PNG files and folders (searched recursively) into looks.
@@ -105,10 +105,7 @@ func lookSources(_ arguments: [String]) -> [LookSource] {
         guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
             return [LookSource(name: url.deletingPathExtension().lastPathComponent, url: url)]
         }
-        let walker = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil)
-        return (walker?.allObjects as? [URL] ?? []).filter { $0.pathExtension.lowercased() == "png" }
-            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-            .map { LookSource(name: $0.deletingPathExtension().lastPathComponent, url: $0) }
+        return LookLibrary.looks(in: url).map { LookSource(name: LookLibrary.name(of: $0), url: $0) }
     }
 }
 
@@ -118,24 +115,6 @@ func baseURL(_ name: String, _ arguments: Arguments) throws -> URL {
         throw UsageError(description: "no file or bundled Capture One profile named \(name)")
     }
     return url
-}
-
-func safeFileName(_ name: String) -> String {
-    String(name.precomposedStringWithCanonicalMapping.map { "/:\\".contains($0) || $0.isNewline ? "_" : $0 }.prefix(200))
-}
-
-/// Credits the RawTherapee collection only when the look sits under that collection's README.
-func lookCredit(_ lookURL: URL) -> String {
-    let name = lookURL.deletingPathExtension().lastPathComponent
-    var folder = lookURL.deletingLastPathComponent()
-    while folder.pathComponents.count > 1 {
-        let readme = (try? String(contentsOf: folder.appending(path: "README.txt"), encoding: .utf8)) ?? ""
-        if readme.contains("RawTherapee Film Simulation Collection") {
-            return "Look: \(name), RawTherapee Film Simulation Collection (CC BY-SA 4.0, Pat David, Pavlov Dmitry, Michael Ezra)"
-        }
-        folder = folder.deletingLastPathComponent()
-    }
-    return "Look: \(name) (source and license not recorded)"
 }
 
 /// Composes every base × look × strength. Returns the number of failed jobs.
@@ -181,10 +160,9 @@ func compose(_ arguments: Arguments) throws -> Int {
             let gamut = requestedGamut ?? ProfileComposer.defaultGamut(for: look)
             let gamutSuffix = gamut == ProfileComposer.defaultGamut(for: look) ? "" : " \(gamut.rawValue)"
             for strength in strengths.isEmpty ? [100] : strengths {
-                let variant = base.info.variant.isEmpty ? "" : " \(base.info.variant)"
                 let gridSuffix = (grid.map { $0 == ProfileComposer.defaultGridPoints ? "" : " g\($0)" } ?? "")
                     + (resampling == .trilinear ? "" : " tet")
-                let name = safeFileName("\(base.info.cameraPrefix)-GF \(lookName)\(variant) \(strength)\(gamutSuffix)\(gridSuffix)")
+                let name = LookLibrary.profileName(base: base.info, look: lookName, strengthPercent: strength, suffix: gamutSuffix + gridSuffix)
                 let destination = outDir.appending(path: name + ".icm")
                 guard producedNames.insert(name).inserted else {
                     print("✗ \(name): another job in this batch has the same name (same file name in two look folders?)")

@@ -7,10 +7,12 @@ let package = Package(
     products: [
         .library(name: "GrainFoundryCore", targets: ["GrainFoundryCore"]),
         .executable(name: "grainfoundry", targets: ["grainfoundry"]),
+        .executable(name: "GrainFoundryApp", targets: ["GrainFoundryApp"]),
     ],
     targets: [
         .target(name: "GrainFoundryCore"),
         .executableTarget(name: "grainfoundry", dependencies: ["GrainFoundryCore"]),
+        .executableTarget(name: "GrainFoundryApp", dependencies: ["GrainFoundryCore"]),
         .testTarget(name: "GrainFoundryCoreTests", dependencies: ["GrainFoundryCore"]),
     ]
 )
