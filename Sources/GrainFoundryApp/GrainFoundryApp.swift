@@ -14,14 +14,16 @@ struct GrainFoundryApp: App {
     var body: some Scene {
         WindowGroup("Grain Foundry") {
             NavigationSplitView {
-                CameraList(model: model)
-            } content: {
-                LookList(model: model)
+                CameraSidebar(model: model)
             } detail: {
-                GeneratePanel(model: model)
+                LookBrowser(model: model)
             }
-            .frame(minWidth: 960, minHeight: 560)
+            .frame(minWidth: 900, minHeight: 600)
+            .preferredColorScheme(.dark)
+            .tint(Theme.ember)
             .task { await model.load() }
+            .onChange(of: model.selectedCamera) { model.cameraChanged() }
         }
+        .defaultSize(width: 1280, height: 820)
     }
 }

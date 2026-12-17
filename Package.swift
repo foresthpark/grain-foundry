@@ -14,5 +14,6 @@ let package = Package(
         .executableTarget(name: "grainfoundry", dependencies: ["GrainFoundryCore"]),
         .executableTarget(name: "GrainFoundryApp", dependencies: ["GrainFoundryCore"]),
         .testTarget(name: "GrainFoundryCoreTests", dependencies: ["GrainFoundryCore"]),
+        .testTarget(name: "GrainFoundryAppTests", dependencies: ["GrainFoundryApp"]),
     ]
 )
