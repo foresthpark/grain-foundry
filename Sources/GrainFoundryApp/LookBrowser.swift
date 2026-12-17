@@ -9,6 +9,7 @@ struct LookBrowser: View {
     @State private var isChoosingPhoto = false
     @State private var isShowingInstalled = false
     @State private var comparedStock: FilmStock?
+    @State private var isDropTargeted = false
 
     /// Color first, then black & white, then any other folders A–Z.
     private var categories: [String] {
@@ -27,7 +28,13 @@ struct LookBrowser: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.canvas)
+            .background { DarkroomBackground() }
+            .overlay { if isDropTargeted && model.previewPhoto != nil { dropOverlay } }
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let photo = urls.first(where: FoundryModel.isImageFile) else { return false }
+                Task { await model.usePreview(photo: photo) }
+                return true
+            } isTargeted: { isDropTargeted = $0 }
             .toolbar { toolbarContent }
             .searchable(text: $search, prompt: "Search film looks")
             .fileImporter(isPresented: $isChoosingLooksFolder, allowedContentTypes: [.folder]) { result in
@@ -43,26 +50,30 @@ struct LookBrowser: View {
     @ViewBuilder private var content: some View {
         if let camera = model.camera {
             if model.looksFolder == nil {
-                ContentUnavailableView {
-                    Label("Add your film looks", systemImage: "film.stack")
-                } description: {
-                    Text("Grain Foundry uses film looks saved as Hald CLUT images, such as the RawTherapee film simulation collection. Choose the folder they're in.")
-                } actions: {
-                    Button("Choose Looks Folder…") { isChoosingLooksFolder = true }.buttonStyle(.borderedProminent)
+                FoundryEmptyState(symbol: "film.stack", title: "Add your film looks",
+                                  message: "Grain Foundry uses film looks saved as Hald CLUT images, such as the RawTherapee film simulation collection. Choose the folder they're in.") {
+                    Button("Choose Looks Folder…") { isChoosingLooksFolder = true }.buttonStyle(EmberButtonStyle())
                 }
             } else {
                 ScrollView {
                     CameraHeader(camera: camera, model: model)
-                    ContactSheet(stocks: visibleStocks, groupByCategory: !search.isEmpty, model: model) { comparedStock = $0 }
+                    if model.previewPhoto == nil {
+                        PreviewPhotoPrompt(model: model, isDropTargeted: isDropTargeted) { isChoosingPhoto = true }
+                    } else {
+                        ContactSheet(stocks: visibleStocks, groupByCategory: !search.isEmpty, model: model) { comparedStock = $0 }
+                    }
                 }
                 .overlay { if visibleStocks.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) } }
+                .scrollContentBackground(.hidden)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    InstallTray(model: model, visibleStocks: visibleStocks, visibleScope: search.isEmpty ? categoryTitle(activeCategory) : "Results")
+                    if model.previewPhoto != nil {
+                        InstallTray(model: model, visibleStocks: visibleStocks, visibleScope: search.isEmpty ? categoryTitle(activeCategory) : "Results")
+                    }
                 }
             }
         } else if model.loadError == nil {
-            ContentUnavailableView("Choose your camera", systemImage: "camera.aperture",
-                                   description: Text("Film looks are built on Capture One's own profile for your camera, so pick it in the sidebar first."))
+            FoundryEmptyState(symbol: "camera.aperture", title: "Choose your camera",
+                              message: "Film looks are built on Capture One's own profile for your camera, so pick it in the sidebar first.")
         }
     }
 
@@ -87,15 +98,20 @@ struct LookBrowser: View {
             }
             .help("Frame size (⌘− / ⌘=)")
             Menu("Preview", systemImage: "photo") {
-                Section(model.previewPhoto.map { "Showing \($0.lastPathComponent)" } ?? "Showing the color chart") {
-                    Button("Preview on My Photo…") { isChoosingPhoto = true }
-                    Button("Preview on Color Chart") { Task { await model.usePreview(photo: nil) } }
-                        .disabled(model.previewPhoto == nil)
+                Section(model.previewPhoto.map { "Previewing on \($0.lastPathComponent)" } ?? "No preview photo yet") {
+                    Button("Choose Preview Photo…") { isChoosingPhoto = true }
+                }
+                if model.recentPhotos.count > 1 {
+                    Section("Recent Photos") {
+                        ForEach(model.recentPhotos.dropFirst(), id: \.self) { photo in
+                            Button(photo.lastPathComponent) { Task { await model.usePreview(photo: photo) } }
+                        }
+                    }
                 }
                 Divider()
                 Button("Change Looks Folder…") { isChoosingLooksFolder = true }
             }
-            .help("Choose what the look previews show")
+            .help("Choose the photo the looks are previewed on. You can also drop a photo onto the window.")
             Button("Installed", systemImage: "tray.full") { isShowingInstalled = true }
                 .badge(model.installedNames.count)
                 .help("Grain Foundry profiles installed for Capture One")
@@ -108,5 +124,18 @@ struct LookBrowser: View {
         withAnimation(.snappy) {
             model.frameWidth = min(max(model.frameWidth + step, FoundryModel.frameWidths.lowerBound), FoundryModel.frameWidths.upperBound)
         }
+    }
+
+    private var dropOverlay: some View {
+        RoundedRectangle(cornerRadius: 18)
+            .strokeBorder(Theme.ember, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+            .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.45)))
+            .overlay {
+                Label("Drop to preview looks on this photo", systemImage: "photo.on.rectangle.angled")
+                    .font(.title3.weight(.semibold))
+            }
+            .shadow(color: Theme.ember.opacity(0.4), radius: 20)
+            .padding(16)
+            .allowsHitTesting(false)
     }
 }

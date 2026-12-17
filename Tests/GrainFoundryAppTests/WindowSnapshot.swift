@@ -19,10 +19,12 @@ func windowSnapshot() async throws {
     model.openLooksFolder(URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../HaldCLUT").standardized)
     model.selectedCamera = ProcessInfo.processInfo.environment["GF_SNAPSHOT_CAMERA"] ?? "SonyA7M5"
     model.cameraChanged()
+    if let photo = ProcessInfo.processInfo.environment["GF_SNAPSHOT_PHOTO"] { await model.usePreview(photo: URL(filePath: photo)) }
     model.selectAll(model.stocks.filter { $0.brand == "Agfa" && $0.category == "Color" })
     try await Task.sleep(for: .seconds(Double(ProcessInfo.processInfo.environment["GF_SNAPSHOT_WAIT"] ?? "8")!))
     try snapshot(window, to: folder.appending(path: "window.png"))
 
+    guard model.previewPhoto != nil else { return }
     let stock = try #require(model.stocks.first { $0.name == "Portra 400" })
     let compare = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 840), styleMask: [.titled], backing: .buffered, defer: false)
     compare.contentViewController = NSHostingController(rootView: LookCompareSheet(stock: stock, model: model).preferredColorScheme(.dark))

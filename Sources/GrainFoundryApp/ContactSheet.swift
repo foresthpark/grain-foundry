@@ -23,8 +23,8 @@ struct ContactSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 28)
         }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: model.frameWidth, maximum: model.frameWidth * 1.3), spacing: 20, alignment: .top)],
-                  alignment: .leading, spacing: 24, pinnedViews: [.sectionHeaders]) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: model.frameWidth, maximum: model.frameWidth * 1.3), spacing: 24, alignment: .top)],
+                  alignment: .leading, spacing: 28) {
             ForEach(sections, id: \.title) { section in
                 Section {
                     ForEach(section.stocks) { stock in
@@ -35,8 +35,8 @@ struct ContactSheet: View {
                 }
             }
         }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 28)
+        .padding(.horizontal, 32)
+        .padding(.bottom, 32)
     }
 }
 
@@ -50,21 +50,27 @@ private struct MakerSectionHeader: View {
     private var isAllSelected: Bool { model.allSelected(stocks) }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(title).font(.title3.weight(.semibold))
-            Text(selected == 0 ? "\(stocks.count) looks" : "\(selected) of \(stocks.count) selected")
-                .font(.callout)
-                .foregroundStyle(selected == 0 ? .secondary : Theme.ember)
-                .monospacedDigit()
-            Spacer()
+        HStack(alignment: .center, spacing: 12) {
+            Text(title.uppercased())
+                .font(Theme.sectionTitleFont)
+                .tracking(1.6)
+            Text(selected == 0 ? "\(stocks.count)" : "\(selected)/\(stocks.count)")
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(selected == 0 ? Color.secondary : Theme.ember)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(selected == 0 ? Color.white.opacity(0.06) : Theme.ember.opacity(0.15)))
+                .accessibilityLabel(selected == 0 ? "\(stocks.count) looks" : "\(selected) of \(stocks.count) selected")
+            Rectangle().fill(.white.opacity(0.07)).frame(height: 1)
             Button(isAllSelected ? "Deselect All" : "Select All") {
                 if isAllSelected { model.deselectAll(stocks) } else { model.selectAll(stocks) }
             }
-            .buttonStyle(.link)
+            .buttonStyle(.plain)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(isAllSelected ? Color.secondary : Theme.ember)
             .help(isAllSelected ? "Remove every \(title) look from the install" : "Add every \(title) look, all versions, to the install")
         }
-        .padding(.top, 14)
-        .padding(.bottom, 2)
-        .background(Theme.canvas)
+        .padding(.top, 18)
+        .padding(.bottom, 8)
     }
 }

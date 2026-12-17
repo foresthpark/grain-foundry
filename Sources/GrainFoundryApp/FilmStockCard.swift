@@ -7,6 +7,7 @@ struct FilmStockCard: View {
     let compare: () -> Void
     @State private var graded: CGImage?
     @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSelected: Bool { model.isSelected(stock) }
     private var isInstalled: Bool { stock.variants.contains(where: model.isInstalled) }
@@ -17,7 +18,12 @@ struct FilmStockCard: View {
     }
     private var outlineColor: Color {
         if isSelected { return Theme.ember }
-        return isHovered ? .white.opacity(0.22) : .clear
+        return isHovered ? .white.opacity(0.22) : .white.opacity(0.04)
+    }
+    /// Edge print names the version when it isn't the normal one: "PORTRA 400 ▸ +".
+    private var edgePrintName: String {
+        let name = stock.name.uppercased()
+        return stock.variants.count > 1 && shownVariant.label != "Normal" ? "\(name) ▸ \(shownVariant.label)" : name
     }
 
     var body: some View {
@@ -36,9 +42,10 @@ struct FilmStockCard: View {
                 .accessibilityValue(isInstalled ? "Installed" : "")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             if stock.variants.count > 1 {
-                HStack(spacing: 4) {
+                HStack(spacing: 5) {
                     ForEach(stock.variants) { VariantChip(variant: $0, model: model) }
                 }
+                .padding(.leading, 2)
             }
         }
         .task(id: previewKey) {
@@ -63,16 +70,16 @@ struct FilmStockCard: View {
 
     private var negativeFrame: some View {
         VStack(spacing: 0) {
-            SprocketRow()
+            SprocketRow().frame(height: 16)
             preview
                 .aspectRatio(3 / 2, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 2))
                 .padding(.horizontal, 10)
-            SprocketRow()
-            HStack {
-                Text(stock.name.uppercased()).lineLimit(1)
-                Spacer(minLength: 8)
-                if isInstalled { Text("INSTALLED") }
+            SprocketRow().frame(height: 16)
+            HStack(spacing: 8) {
+                Text(edgePrintName).lineLimit(1)
+                Spacer(minLength: 0)
+                if isInstalled { Text("● INSTALLED").opacity(0.75) }
             }
             .font(Theme.edgePrintFont)
             .tracking(0.8)
@@ -81,18 +88,25 @@ struct FilmStockCard: View {
             .padding(.bottom, 9)
         }
         .background(Theme.filmBase, in: RoundedRectangle(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(outlineColor, lineWidth: 2) }
+        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(outlineColor, lineWidth: isSelected ? 2 : 1) }
         .overlay(alignment: .topTrailing) {
             if isSelected {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.title2)
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, Theme.ember)
+                    .shadow(color: Theme.ember.opacity(0.8), radius: 6)
                     .offset(x: 8, y: -8)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
             }
         }
+        // Halation: a selected frame glows like light blooming through an overexposed negative, as in the app icon.
+        .shadow(color: isSelected ? Theme.ember.opacity(0.55) : .black.opacity(isHovered ? 0.55 : 0.35),
+                radius: isSelected ? 18 : (isHovered ? 16 : 8), y: isSelected ? 0 : (isHovered ? 8 : 4))
+        .scaleEffect(isHovered && !reduceMotion ? 1.015 : 1)
         .contentShape(Rectangle())
-        .animation(.easeOut(duration: 0.15), value: isSelected)
+        .animation(.spring(response: 0.28, dampingFraction: 0.78), value: isSelected)
+        .animation(.easeOut(duration: 0.18), value: isHovered)
     }
 
     @ViewBuilder private var preview: some View {
@@ -108,25 +122,6 @@ struct FilmStockCard: View {
     }
 }
 
-/// The perforations along each edge of a 35 mm frame.
-private struct SprocketRow: View {
-    var body: some View {
-        Canvas { context, size in
-            let hole = CGSize(width: 7, height: 5), pitch = 12.0
-            let count = Int((size.width - 8) / pitch)
-            let usedWidth: Double = Double(count) * pitch - pitch + hole.width
-            let start: Double = (size.width - usedWidth) / 2
-            let top: Double = (size.height - hole.height) / 2
-            for index in 0..<count {
-                let rect = CGRect(x: start + Double(index) * pitch, y: top, width: hole.width, height: hole.height)
-                context.fill(Path(roundedRect: rect, cornerRadius: 1.2), with: .color(Theme.sprocket))
-            }
-        }
-        .frame(height: 16)
-        .accessibilityHidden(true)
-    }
-}
-
 /// One version of a stock (−, normal, +…). Several can be installed side by side.
 private struct VariantChip: View {
     let variant: LookVariant
@@ -135,17 +130,13 @@ private struct VariantChip: View {
     private var isOn: Bool { model.selectedLooks.contains(variant.url) }
 
     var body: some View {
-        Button { model.toggle(variant) } label: {
-            HStack(spacing: 3) {
+        Toggle(isOn: Binding { isOn } set: { _ in model.toggle(variant) }) {
+            HStack(spacing: 4) {
                 Text(variant.label)
                 if model.isInstalled(variant) { Circle().fill(Theme.edgePrint).frame(width: 4, height: 4) }
             }
         }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .tint(isOn ? Theme.ember : nil)
-            .fontWeight(isOn ? .semibold : .regular)
-            .help(model.isInstalled(variant) ? "\(variant.fileName) · installed" : variant.fileName)
-            .accessibilityAddTraits(isOn ? .isSelected : [])
+        .toggleStyle(ChipToggleStyle(isCompact: true))
+        .help(model.isInstalled(variant) ? "\(variant.fileName) · installed" : variant.fileName)
     }
 }

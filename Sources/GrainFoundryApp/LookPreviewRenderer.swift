@@ -18,24 +18,24 @@ actor LookPreviewRenderer {
         var height: Int { rawValue * 2 / 3 }
     }
 
-    /// Identifies the preview image in disk-cache keys: the photo and its modification date, or the chart's version.
-    private var sourceKey = "chart-1"
+    /// Identifies the preview photo in disk-cache keys: its path and modification date.
+    private var sourceKey = ""
     private var runningGrades = 0
     private var waitingGrades: [CheckedContinuation<Void, Never>] = []
     private var sources: [Size: [UInt8]] = [:]
     private var frameCache: [URL: CGImage] = [:]
 
-    /// Switches the preview image (nil: the built-in test chart) and returns it ungraded at each size.
-    func usePreview(photo: URL?) throws -> [Size: CGImage] {
+    /// Switches the preview photo and returns it ungraded at each size.
+    func usePreview(photo: URL) throws -> [Size: CGImage] {
         var images: [Size: CGImage] = [:], pixels: [Size: [UInt8]] = [:]
         for size in [Size.frame, .compare] {
             let context = Self.makeContext(size)
-            if let photo { try Self.drawPhoto(photo, in: context, size: size) } else { Self.drawTestChart(in: context, size: size) }
+            try Self.drawPhoto(photo, in: context, size: size)
             images[size] = context.makeImage()!
             pixels[size] = Array(UnsafeRawBufferPointer(start: context.data, count: context.bytesPerRow * context.height))
         }
-        let modified = photo.flatMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate }
-        sourceKey = photo.map { "\($0.path)|\(modified?.timeIntervalSince1970 ?? 0)" } ?? "chart-1"
+        let modified = try? photo.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        sourceKey = "\(photo.path)|\(modified?.timeIntervalSince1970 ?? 0)"
         sources = pixels
         frameCache = [:]
         return images
@@ -132,29 +132,5 @@ actor LookPreviewRenderer {
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: (Double(size.width) - drawn.width) / 2, y: (Double(size.height) - drawn.height) / 2,
                                        width: drawn.width, height: drawn.height))
-    }
-
-    /// The 24 ColorChecker Classic patches (published sRGB values): skin, sky, foliage, primaries and a gray ramp,
-    /// the colors film looks are judged on.
-    private static let checker: [[(Int, Int, Int)]] = [
-        [(115, 82, 68), (194, 150, 130), (98, 122, 157), (87, 108, 67), (133, 128, 177), (103, 189, 170)],
-        [(214, 126, 44), (80, 91, 166), (193, 90, 99), (94, 60, 108), (157, 188, 64), (224, 163, 46)],
-        [(56, 61, 150), (70, 148, 73), (175, 54, 60), (231, 199, 31), (187, 86, 149), (8, 133, 161)],
-        [(243, 243, 242), (200, 200, 200), (160, 160, 160), (122, 122, 121), (85, 85, 85), (52, 52, 52)],
-    ]
-
-    private static func drawTestChart(in context: CGContext, size: Size) {
-        let width = Double(size.width), height = Double(size.height)
-        context.setFillColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        let gap = width / 55, columns = 6.0, rows = 4.0
-        let patch = CGSize(width: (width - gap * (columns + 1)) / columns, height: (height - gap * (rows + 1)) / rows)
-        for (row, colors) in checker.enumerated() {
-            for (column, color) in colors.enumerated() {
-                context.setFillColor(red: Double(color.0) / 255, green: Double(color.1) / 255, blue: Double(color.2) / 255, alpha: 1)
-                let y = height - Double(row + 1) * (patch.height + gap)
-                context.fill(CGRect(x: gap + Double(column) * (patch.width + gap), y: y, width: patch.width, height: patch.height))
-            }
-        }
     }
 }

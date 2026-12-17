@@ -1,6 +1,7 @@
 import AppKit
 import GrainFoundryCore
 import Observation
+import UniformTypeIdentifiers
 
 /// Progress and outcome of one Install press.
 struct InstallRun {
@@ -23,7 +24,7 @@ struct InstallRun {
 @MainActor @Observable
 final class FoundryModel {
     nonisolated static let installFolder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/ColorSync/Profiles")
-    private enum Key { static let looksFolder = "looksFolder", camera = "camera", previewPhoto = "previewPhoto", strength = "strength", frameWidth = "frameWidth" }
+    private enum Key { static let looksFolder = "looksFolder", camera = "camera", previewPhoto = "previewPhoto", recentPhotos = "recentPhotos", strength = "strength", frameWidth = "frameWidth" }
     private let defaults = UserDefaults.standard
 
     private(set) var installation: CaptureOneInstallation?
@@ -52,6 +53,10 @@ final class FoundryModel {
     var frameWidth: Double { didSet { defaults.set(frameWidth, forKey: Key.frameWidth) } }
     static let frameWidths: ClosedRange<Double> = 180...420
     private(set) var previewError: String?
+    /// The saved preview photo was moved or deleted since last launch.
+    private(set) var isPreviewPhotoMissing = false
+    /// Newest first, at most five, only files that still exist.
+    private(set) var recentPhotos: [URL] = []
 
     /// File names (without extension) of Grain Foundry profiles in the install folder.
     private(set) var installedNames: [String] = []
@@ -63,7 +68,8 @@ final class FoundryModel {
         strengthPercent = defaults.object(forKey: Key.strength) as? Double ?? 100
         frameWidth = defaults.object(forKey: Key.frameWidth) as? Double ?? 200
         selectedCamera = defaults.string(forKey: Key.camera)
-        previewPhoto = defaults.string(forKey: Key.previewPhoto).map { URL(filePath: $0) }
+        recentPhotos = (defaults.stringArray(forKey: Key.recentPhotos) ?? []).map { URL(filePath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     var camera: Camera? { selectedCamera.map(Camera.init(prefix:)) }
@@ -73,7 +79,9 @@ final class FoundryModel {
 
     func load() async {
         if let path = defaults.string(forKey: Key.looksFolder) { openLooksFolder(URL(filePath: path)) }
-        await usePreview(photo: previewPhoto)
+        if let saved = defaults.string(forKey: Key.previewPhoto).map({ URL(filePath: $0) }) {
+            if FileManager.default.fileExists(atPath: saved.path) { await usePreview(photo: saved) } else { isPreviewPhotoMissing = true }
+        }
         refreshInstalled()
         guard let found = CaptureOneInstallation.discover().first else {
             loadError = "Grain Foundry looks for Capture One in Applications. Install Capture One 16 or move it there, then reopen Grain Foundry."
@@ -101,15 +109,23 @@ final class FoundryModel {
         defaults.set(folder.path, forKey: Key.looksFolder)
     }
 
-    func usePreview(photo: URL?) async {
+    func usePreview(photo: URL) async {
         do {
             ungradedPreviews = try await previews.usePreview(photo: photo)
             previewPhoto = photo
             previewError = nil
-            defaults.set(photo?.path, forKey: Key.previewPhoto)
+            isPreviewPhotoMissing = false
+            recentPhotos = Array(([photo] + recentPhotos.filter { $0 != photo }).prefix(5))
+            defaults.set(photo.path, forKey: Key.previewPhoto)
+            defaults.set(recentPhotos.map(\.path), forKey: Key.recentPhotos)
         } catch {
             previewError = error.localizedDescription
         }
+    }
+
+    /// For drops: only files the system knows as images become the preview photo.
+    nonisolated static func isImageFile(_ url: URL) -> Bool {
+        UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) ?? false
     }
 
     // MARK: - Selection
