@@ -6,3 +6,4 @@ HaldCLUT
 .swiftpm
 out
 .DS_Store
+dist
