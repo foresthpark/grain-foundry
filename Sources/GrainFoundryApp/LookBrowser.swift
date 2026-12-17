@@ -50,10 +50,7 @@ struct LookBrowser: View {
     @ViewBuilder private var content: some View {
         if let camera = model.camera {
             if model.looksFolder == nil {
-                FoundryEmptyState(symbol: "film.stack", title: "Add your film looks",
-                                  message: "Grain Foundry uses film looks saved as Hald CLUT images, such as the RawTherapee film simulation collection. Choose the folder they're in.") {
-                    Button("Choose Looks Folder…") { isChoosingLooksFolder = true }.buttonStyle(.borderedProminent).controlSize(.large)
-                }
+                LooksSetupPrompt(model: model) { isChoosingLooksFolder = true }
             } else {
                 ScrollView {
                     CameraHeader(camera: camera, model: model)

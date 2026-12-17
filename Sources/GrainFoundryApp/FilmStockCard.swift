@@ -15,10 +15,6 @@ struct FilmStockCard: View {
     private var previewKey: String {
         "\(shownVariant.url.path)|\(model.ungradedPreview.map { ObjectIdentifier($0).hashValue } ?? 0)"
     }
-    private var cellFill: Color {
-        if isSelected { return Theme.ember.opacity(0.16) }
-        return isHovered ? .white.opacity(0.08) : Theme.cell
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -51,39 +47,49 @@ struct FilmStockCard: View {
         Button(action: compare) {
             Image(systemName: "rectangle.split.2x1")
                 .padding(6)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
         }
         .buttonStyle(.plain)
-        .padding(14)
+        .padding(13)
         .help("Compare before and after, larger")
         .accessibilityLabel("Compare \(stock.name) before and after")
     }
 
     private var cell: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             preview
                 .aspectRatio(3 / 2, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 2))
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                // Photos-style selection: an ember ring standing just off the image, and a check in the corner.
+                .padding(3)
+                .overlay { RoundedRectangle(cornerRadius: 11).strokeBorder(isSelected ? Theme.ember : .clear, lineWidth: 2.5) }
+                .overlay(alignment: .bottomTrailing) {
+                    if isSelected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.title2)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, Theme.ember)
+                            .padding(10)
+                            .transition(.scale(scale: 0.5).combined(with: .opacity))
+                    }
+                }
+                .shadow(color: .black.opacity(isHovered ? 0.45 : 0.25), radius: isHovered ? 14 : 6, y: isHovered ? 6 : 3)
+                .offset(y: isHovered ? -2 : 0)
             HStack(spacing: 6) {
-                Text(stock.name).font(.callout.weight(.medium)).lineLimit(1)
+                Text(stock.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 if isInstalled {
-                    Image(systemName: "checkmark.circle")
-                        .foregroundStyle(.secondary)
+                    Label("Installed", systemImage: "checkmark.seal.fill")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.green)
                         .help("Installed in Capture One")
                 }
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ember)
-                }
             }
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 5)
         }
-        .padding(8)
-        .background(cellFill, in: RoundedRectangle(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(isSelected ? Theme.ember : .clear, lineWidth: 1.5) }
         .contentShape(Rectangle())
-        .animation(.easeOut(duration: 0.12), value: isSelected)
-        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isSelected)
+        .animation(.easeOut(duration: 0.15), value: isHovered)
     }
 
     @ViewBuilder private var preview: some View {
@@ -94,7 +100,7 @@ struct FilmStockCard: View {
                 Image(decorative: graded, scale: 1).resizable().opacity(model.strengthPercent / 100)
             }
         } else {
-            Color.black.opacity(0.3).overlay { ProgressView().controlSize(.small) }
+            Color.white.opacity(0.05).overlay { ProgressView().controlSize(.small) }
         }
     }
 }

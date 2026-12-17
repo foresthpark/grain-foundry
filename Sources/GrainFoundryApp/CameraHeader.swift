@@ -10,10 +10,11 @@ struct CameraHeader: View {
 
     var body: some View {
         HStack(alignment: .lastTextBaseline, spacing: 24) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(camera.brand).font(.headline).foregroundStyle(.secondary)
-                Text(camera.model).font(.system(size: 28, weight: .semibold)).lineLimit(1)
-                Text(summary).font(.callout).foregroundStyle(.secondary).monospacedDigit().padding(.top, 2)
+            VStack(alignment: .leading, spacing: 4) {
+                (Text(camera.brand + " ").foregroundStyle(.secondary) + Text(camera.model))
+                    .font(.system(size: 34, weight: .bold))
+                    .lineLimit(1)
+                Text(summary).font(.callout).foregroundStyle(.secondary).monospacedDigit()
             }
             Spacer(minLength: 16)
             HStack(spacing: 14) {
@@ -26,8 +27,8 @@ struct CameraHeader: View {
             }
         }
         .padding(.horizontal, 28)
-        .padding(.top, 24)
-        .padding(.bottom, 8)
+        .padding(.top, 28)
+        .padding(.bottom, 4)
     }
 
     private var summary: String {

@@ -15,8 +15,8 @@ struct InstallTray: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(minHeight: 60)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.08), lineWidth: 1) }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.1), lineWidth: 1) }
         .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
         .padding(.horizontal, 24)
         .padding(.bottom, 18)

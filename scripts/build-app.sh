@@ -29,6 +29,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Film looks: RawTherapee Film Simulation Collection by Pat David, Pavlov Dmitry and Michael Ezra, CC BY-SA 4.0.</string>
 </dict>
 </plist>
 PLIST

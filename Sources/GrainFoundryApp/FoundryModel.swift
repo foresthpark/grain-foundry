@@ -35,6 +35,7 @@ final class FoundryModel {
     var selectedBases: Set<String> = []
 
     private(set) var looksFolder: URL?
+    let looksDownload = LooksDownload()
     private(set) var stocks: [FilmStock] = []
     var selectedLooks: Set<URL> = []
     /// Whole percents only: the slider moves freely, profiles and previews use the rounded value.
@@ -65,7 +66,7 @@ final class FoundryModel {
 
     init() {
         strengthPercent = defaults.object(forKey: Key.strength) as? Double ?? 100
-        frameWidth = defaults.object(forKey: Key.frameWidth) as? Double ?? 200
+        frameWidth = defaults.object(forKey: Key.frameWidth) as? Double ?? 240
         selectedCamera = defaults.string(forKey: Key.camera)
         recentPhotos = (defaults.stringArray(forKey: Key.recentPhotos) ?? []).map { URL(filePath: $0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }

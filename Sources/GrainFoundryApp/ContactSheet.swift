@@ -23,8 +23,8 @@ struct ContactSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 28)
         }
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: model.frameWidth, maximum: model.frameWidth * 1.3), spacing: 16, alignment: .top)],
-                  alignment: .leading, spacing: 16) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: model.frameWidth, maximum: model.frameWidth * 1.3), spacing: 20, alignment: .top)],
+                  alignment: .leading, spacing: 22, pinnedViews: .sectionHeaders) {
             ForEach(sections, id: \.title) { section in
                 Section {
                     ForEach(section.stocks) { stock in
@@ -51,7 +51,7 @@ private struct MakerSectionHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(title).font(.title3.weight(.semibold))
+            Text(title).font(.system(size: 20, weight: .bold))
             Text(selected == 0 ? "\(stocks.count)" : "\(selected) of \(stocks.count) selected")
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -59,10 +59,12 @@ private struct MakerSectionHeader: View {
             Button(isAllSelected ? "Deselect All" : "Select All") {
                 if isAllSelected { model.deselectAll(stocks) } else { model.selectAll(stocks) }
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .help(isAllSelected ? "Remove every \(title) look from the install" : "Add every \(title) look, all versions, to the install")
         }
-        .padding(.top, 20)
-        .padding(.bottom, 2)
+        .padding(.vertical, 10)
+        // Pinned while scrolling: a bar in the canvas color so frames slide under it, as in Photos.
+        .background { Theme.canvas.padding(.horizontal, -28) }
     }
 }
