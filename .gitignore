@@ -1,4 +1,6 @@
-docs
+docs/*
+!docs/validation.md
+!docs/screenshots/
 icc-profiles
 base-icc-profiles
 HaldCLUT

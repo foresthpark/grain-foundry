@@ -108,7 +108,9 @@ public enum ProfileComposer {
             payloads[lut.tagOffset] = header + clut + base.bytes[lut.outputTablesOffset..<lut.outputTablesOffset + 6 * lut.outputEntries]
         }
 
-        let copyright = [base.copyright, lookCredit, "Composed by Grain Foundry"].compactMap { $0 }.joined(separator: " | ")
+        // Capture One's own notice stays first: the file still carries its data, and its rights still apply.
+        let modification = "Modified with Grain Foundry, which applied the film look to this camera profile. Third-party rights remain."
+        let copyright = [base.copyright, lookCredit, modification].compactMap { $0 }.joined(separator: " | ")
         let output = ICCWriter.rebuild(base.bytes, tags: base.tags, payloads: payloads, description: description, copyright: copyright)
         let report = ComposeReport(
             gamut: gamut, nodes: nodes, outOfGamutNodes: outOfGamut, clampedLabCodes: clampedCodes, nodesWithClampedCodes: clampedNodes)

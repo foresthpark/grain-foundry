@@ -7,6 +7,8 @@ struct InstallTray: View {
     let visibleStocks: [FilmStock]
     let visibleScope: String
     @State private var isShowingFailures = false
+    @State private var isShowingProfileTerms = false
+    @AppStorage("hasAcceptedProfileTerms") private var hasAcceptedProfileTerms = false
 
     var body: some View {
         HStack(spacing: 18) {
@@ -49,12 +51,29 @@ struct InstallTray: View {
                 .frame(width: 40, alignment: .trailing)
         }
         .help("How much of the film look to apply. Previews update as you drag.")
-        Button(model.plannedCount == 1 ? "Install 1 Profile" : "Install \(model.plannedCount) Profiles") { model.install() }
+        Button(model.plannedCount == 1 ? "Install 1 Profile" : "Install \(model.plannedCount) Profiles") {
+            if hasAcceptedProfileTerms { model.install() } else { isShowingProfileTerms = true }
+        }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(model.plannedCount == 0)
             .help("Builds each profile and puts it where Capture One finds it (⌘↩)")
+            .alert("Profiles are for your own Capture One", isPresented: $isShowingProfileTerms) {
+                Button("Install Profiles") {
+                    hasAcceptedProfileTerms = true
+                    model.install()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("""
+                    Grain Foundry builds new profiles from the camera profiles that come with Capture One. \
+                    Capture One's license agreement (section 4.1) restricts modifying or creating derivative works of its software \
+                    and bundled materials, which may include these profiles. Check your license before you continue.
+
+                    Don't share the profiles you make: they contain Capture One's proprietary data.
+                    """)
+            }
     }
 
     private var selectMenu: some View {

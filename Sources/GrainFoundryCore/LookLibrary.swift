@@ -12,12 +12,17 @@ public enum LookLibrary {
     public static func name(of look: URL) -> String { look.deletingPathExtension().lastPathComponent }
 
     /// Credits the RawTherapee collection only when the look sits under that collection's README.
+    /// A generated profile adapts the look, so the credit carries what CC BY-SA 4.0 §3(a) asks of shared adaptations:
+    /// authors, source, license link and a note that it was modified.
     public static func credit(for look: URL) -> String {
         var folder = look.deletingLastPathComponent()
         while folder.pathComponents.count > 1 {
             let readme = (try? String(contentsOf: folder.appending(path: "README.txt"), encoding: .utf8)) ?? ""
             if readme.contains("RawTherapee Film Simulation Collection") {
-                return "Look: \(name(of: look)), RawTherapee Film Simulation Collection (CC BY-SA 4.0, Pat David, Pavlov Dmitry, Michael Ezra)"
+                // The README's first line names the collection and its version.
+                let collection = readme.split(whereSeparator: \.isNewline).first.map(String.init) ?? "RawTherapee Film Simulation Collection"
+                return "Film look \(name(of: look)), adapted from the \(collection) by Pat David, Pavlov Dmitry and Michael Ezra"
+                    + " (https://rawtherapee.com/shared/HaldCLUT.zip), licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
             }
             folder = folder.deletingLastPathComponent()
         }
