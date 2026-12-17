@@ -24,7 +24,7 @@ struct InstallRun {
 @MainActor @Observable
 final class FoundryModel {
     nonisolated static let installFolder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/ColorSync/Profiles")
-    private enum Key { static let looksFolder = "looksFolder", camera = "camera", previewPhoto = "previewPhoto", recentPhotos = "recentPhotos", strength = "strength", frameWidth = "frameWidth" }
+    private enum Key { static let looksFolder = "looksFolder", camera = "camera", recentPhotos = "recentPhotos", strength = "strength", frameWidth = "frameWidth" }
     private let defaults = UserDefaults.standard
 
     private(set) var installation: CaptureOneInstallation?
@@ -46,6 +46,7 @@ final class FoundryModel {
     }
 
     let previews = LookPreviewRenderer()
+    /// Chosen fresh each launch; past choices are offered from `recentPhotos`.
     private(set) var previewPhoto: URL?
     private(set) var ungradedPreviews: [LookPreviewRenderer.Size: CGImage] = [:]
     var ungradedPreview: CGImage? { ungradedPreviews[.frame] }
@@ -53,8 +54,6 @@ final class FoundryModel {
     var frameWidth: Double { didSet { defaults.set(frameWidth, forKey: Key.frameWidth) } }
     static let frameWidths: ClosedRange<Double> = 180...420
     private(set) var previewError: String?
-    /// The saved preview photo was moved or deleted since last launch.
-    private(set) var isPreviewPhotoMissing = false
     /// Newest first, at most five, only files that still exist.
     private(set) var recentPhotos: [URL] = []
 
@@ -79,9 +78,6 @@ final class FoundryModel {
 
     func load() async {
         if let path = defaults.string(forKey: Key.looksFolder) { openLooksFolder(URL(filePath: path)) }
-        if let saved = defaults.string(forKey: Key.previewPhoto).map({ URL(filePath: $0) }) {
-            if FileManager.default.fileExists(atPath: saved.path) { await usePreview(photo: saved) } else { isPreviewPhotoMissing = true }
-        }
         refreshInstalled()
         guard let found = CaptureOneInstallation.discover().first else {
             loadError = "Grain Foundry looks for Capture One in Applications. Install Capture One 16 or move it there, then reopen Grain Foundry."
@@ -114,9 +110,7 @@ final class FoundryModel {
             ungradedPreviews = try await previews.usePreview(photo: photo)
             previewPhoto = photo
             previewError = nil
-            isPreviewPhotoMissing = false
             recentPhotos = Array(([photo] + recentPhotos.filter { $0 != photo }).prefix(5))
-            defaults.set(photo.path, forKey: Key.previewPhoto)
             defaults.set(recentPhotos.map(\.path), forKey: Key.recentPhotos)
         } catch {
             previewError = error.localizedDescription

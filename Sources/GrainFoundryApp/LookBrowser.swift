@@ -28,7 +28,7 @@ struct LookBrowser: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { DarkroomBackground() }
+            .background { Theme.canvas.ignoresSafeArea() }
             .overlay { if isDropTargeted && model.previewPhoto != nil { dropOverlay } }
             .dropDestination(for: URL.self) { urls, _ in
                 guard let photo = urls.first(where: FoundryModel.isImageFile) else { return false }
@@ -52,7 +52,7 @@ struct LookBrowser: View {
             if model.looksFolder == nil {
                 FoundryEmptyState(symbol: "film.stack", title: "Add your film looks",
                                   message: "Grain Foundry uses film looks saved as Hald CLUT images, such as the RawTherapee film simulation collection. Choose the folder they're in.") {
-                    Button("Choose Looks Folder…") { isChoosingLooksFolder = true }.buttonStyle(EmberButtonStyle())
+                    Button("Choose Looks Folder…") { isChoosingLooksFolder = true }.buttonStyle(.borderedProminent).controlSize(.large)
                 }
             } else {
                 ScrollView {
@@ -127,14 +127,13 @@ struct LookBrowser: View {
     }
 
     private var dropOverlay: some View {
-        RoundedRectangle(cornerRadius: 18)
+        RoundedRectangle(cornerRadius: 10)
             .strokeBorder(Theme.ember, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-            .background(RoundedRectangle(cornerRadius: 18).fill(.black.opacity(0.45)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.5)))
             .overlay {
                 Label("Drop to preview looks on this photo", systemImage: "photo.on.rectangle.angled")
                     .font(.title3.weight(.semibold))
             }
-            .shadow(color: Theme.ember.opacity(0.4), radius: 20)
             .padding(16)
             .allowsHitTesting(false)
     }

@@ -20,8 +20,8 @@ struct LookCompareSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text(stock.brand.uppercased()).font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(.secondary)
-                Text(stock.name).font(.title2.weight(.bold))
+                Text(stock.brand).font(.title2).foregroundStyle(.secondary)
+                Text(stock.name).font(.title2.weight(.semibold))
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
             }
@@ -30,7 +30,7 @@ struct LookCompareSheet: View {
         }
         .padding(24)
         .frame(minWidth: 860, idealWidth: 1040, minHeight: 640)
-        .background { DarkroomBackground() }
+        .background { Theme.canvas.ignoresSafeArea() }
         .task(id: variant) {
             graded = nil
             graded = try? await model.previews.preview(of: variant.url, size: .compare)
@@ -74,23 +74,21 @@ struct LookCompareSheet: View {
         }
         .aspectRatio(3 / 2, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.5), radius: 20, y: 8)
+        
         .frame(maxWidth: .infinity)
     }
 
     private var controls: some View {
         HStack(spacing: 20) {
             if stock.variants.count > 1 {
-                HStack(spacing: 6) {
-                    Eyebrow(text: "Version")
-                    ForEach(stock.variants) { option in
-                        Toggle(option.label, isOn: Binding { variant == option } set: { if $0 { variant = option } })
-                            .toggleStyle(ChipToggleStyle())
-                    }
+                Picker("Version", selection: $variant) {
+                    ForEach(stock.variants) { Text($0.label).tag($0) }
                 }
+                .pickerStyle(.segmented)
+                .fixedSize()
             }
             HStack(spacing: 10) {
-                Eyebrow(text: "Strength")
+                Text("Strength").foregroundStyle(.secondary).fixedSize()
                 Slider(value: $model.strengthPercent, in: 0...100).frame(width: 160)
                 Text("\(Int(model.strengthPercent))%").monospacedDigit().frame(width: 40, alignment: .trailing)
             }
@@ -98,7 +96,7 @@ struct LookCompareSheet: View {
             if isSelected {
                 Button("Remove") { model.toggle(variant) }
             } else {
-                Button("Add to Install") { model.toggle(variant) }.buttonStyle(EmberButtonStyle()).fixedSize()
+                Button("Add to Install") { model.toggle(variant) }.buttonStyle(.borderedProminent).fixedSize()
             }
         }
     }
@@ -112,7 +110,7 @@ private struct CompareLabel: View {
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(.black.opacity(0.55), in: Capsule())
+            .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 4))
             .foregroundStyle(.white)
     }
 }

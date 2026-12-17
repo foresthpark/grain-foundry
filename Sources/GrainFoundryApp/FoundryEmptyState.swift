@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A full-area prompt for the next step: a glowing symbol, a heading in the app's wide type, and the action to take.
+/// A full-area prompt for the next step: a symbol, a heading, and the action to take.
 struct FoundryEmptyState<Actions: View>: View {
     let symbol: String
     let title: String
@@ -8,22 +8,17 @@ struct FoundryEmptyState<Actions: View>: View {
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 34, weight: .light))
-                .foregroundStyle(Theme.emberGradient)
-                .frame(width: 88, height: 88)
-                .background(Circle().fill(Theme.ember.opacity(0.08)))
-                .overlay(Circle().strokeBorder(Theme.ember.opacity(0.3), lineWidth: 1))
-                .shadow(color: Theme.ember.opacity(0.35), radius: 24)
-            Text(title)
-                .font(.system(size: 26, weight: .heavy).width(.expanded))
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 6)
+            Text(title).font(.title2.weight(.semibold))
             Text(message)
-                .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 440)
-            actions.padding(.top, 4)
+                .frame(maxWidth: 420)
+            actions.padding(.top, 8)
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -55,7 +55,7 @@ struct CameraSidebar: View {
     private func cameraRow(_ camera: Camera, showsBrand: Bool) -> some View {
         Text(showsBrand ? "\(camera.brand) \(camera.model)" : camera.model)
             .badge(model.installedProfiles(for: camera.prefix).count)
-            .help("\(camera.brand) \(camera.model) · Capture One profile \(camera.prefix)")
+            .help("\(camera.brand) \(camera.model) (Capture One profile \(camera.prefix))")
             .tag(camera.prefix)
     }
 

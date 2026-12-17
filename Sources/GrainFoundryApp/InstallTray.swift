@@ -15,9 +15,9 @@ struct InstallTray: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(minHeight: 60)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-        .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.white.opacity(0.09), lineWidth: 1) }
-        .shadow(color: .black.opacity(0.5), radius: 28, y: 12)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.08), lineWidth: 1) }
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
         .padding(.horizontal, 24)
         .padding(.bottom, 18)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: model.run?.isFinished)
@@ -41,16 +41,17 @@ struct InstallTray: View {
             .lineLimit(1)
         Spacer(minLength: 12)
         HStack(spacing: 10) {
-            Eyebrow(text: "Strength")
+            Text("Strength").foregroundStyle(.secondary).fixedSize()
             Slider(value: $model.strengthPercent, in: 0...100).frame(width: 150)
                 .accessibilityValue("\(Int(model.strengthPercent)) percent")
             Text("\(Int(model.strengthPercent))%")
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                .frame(width: 44, alignment: .trailing)
+                .monospacedDigit()
+                .frame(width: 40, alignment: .trailing)
         }
         .help("How much of the film look to apply. Previews update as you drag.")
         Button(model.plannedCount == 1 ? "Install 1 Profile" : "Install \(model.plannedCount) Profiles") { model.install() }
-            .buttonStyle(EmberButtonStyle())
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(model.plannedCount == 0)
             .help("Builds each profile and puts it where Capture One finds it (⌘↩)")
@@ -80,7 +81,6 @@ struct InstallTray: View {
             Image(systemName: run.failures.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 26))
                 .foregroundStyle(run.failures.isEmpty ? Theme.ember : .yellow)
-                .shadow(color: Theme.ember.opacity(run.failures.isEmpty ? 0.6 : 0), radius: 8)
                 .transition(.scale.combined(with: .opacity))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Installed \(run.installed.count) of \(run.total) profiles for \(run.cameraModel)").fontWeight(.semibold)
@@ -96,7 +96,7 @@ struct InstallTray: View {
                 Button("Show in Finder") { model.revealInFinder(run.installed) }
             }
             Button("Done") { model.dismissRun() }
-                .buttonStyle(EmberButtonStyle())
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
         } else {
             VStack(alignment: .leading, spacing: 7) {
@@ -104,11 +104,11 @@ struct InstallTray: View {
                     Text("Developing \(run.cameraModel) profiles").fontWeight(.semibold)
                     Spacer()
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        Text("\(run.completed) of \(run.total) · \(remainingText(run))")
+                        Text("\(run.completed) of \(run.total), \(remainingText(run))")
                             .font(.callout).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
-                FilmProgressStrip(fraction: Double(run.completed) / Double(max(run.total, 1)))
+                ProgressView(value: Double(run.completed), total: Double(max(run.total, 1)))
             }
             Button("Stop") { model.cancelInstall() }.keyboardShortcut(.cancelAction)
         }
@@ -128,7 +128,7 @@ private struct SelectedLooksStrip: View {
     private let shownCount = 5
 
     var body: some View {
-        HStack(spacing: -14) {
+        HStack(spacing: -12) {
             ForEach(Array(looks.prefix(shownCount).enumerated()), id: \.element) { index, look in
                 LookThumbnail(look: look, model: model)
                     .zIndex(Double(shownCount - index))
@@ -138,14 +138,13 @@ private struct SelectedLooksStrip: View {
         .overlay(alignment: .trailing) {
             if looks.count > shownCount {
                 Text("+\(looks.count - shownCount)")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                    .padding(.horizontal, 5).padding(.vertical, 2)
-                    .background(Capsule().fill(Theme.ember))
-                    .foregroundStyle(.white)
-                    .offset(x: 14)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .offset(x: 26)
             }
         }
-        .padding(.trailing, looks.count > shownCount ? 14 : 0)
+        .padding(.trailing, looks.count > shownCount ? 26 : 0)
         .accessibilityHidden(true)
     }
 }
@@ -157,42 +156,12 @@ private struct LookThumbnail: View {
 
     var body: some View {
         Group {
-            if let image { Image(decorative: image, scale: 1).resizable() } else { Theme.filmBase }
+            if let image { Image(decorative: image, scale: 1).resizable() } else { Color.white.opacity(0.06) }
         }
         .frame(width: 42, height: 28)
-        .clipShape(RoundedRectangle(cornerRadius: 3))
-        .padding(2)
-        .background(Theme.filmBase, in: RoundedRectangle(cornerRadius: 4))
-        .shadow(color: .black.opacity(0.5), radius: 3, x: 2)
+        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .overlay { RoundedRectangle(cornerRadius: 2).strokeBorder(.black.opacity(0.6), lineWidth: 1) }
         .task(id: look) { image = try? await model.previews.preview(of: look) }
-    }
-}
-
-/// Install progress as a strip of film lighting up from left to right.
-private struct FilmProgressStrip: View {
-    let fraction: Double
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Theme.filmBase
-                Rectangle()
-                    .fill(Theme.emberGradient)
-                    .frame(width: geometry.size.width * fraction)
-                    .shadow(color: Theme.ember.opacity(0.8), radius: 8)
-                    .animation(.easeOut(duration: 0.4), value: fraction)
-                VStack(spacing: 0) {
-                    SprocketRow(hole: CGSize(width: 4, height: 2.5), pitch: 8, color: .black.opacity(0.55)).frame(height: 5)
-                    Spacer()
-                    SprocketRow(hole: CGSize(width: 4, height: 2.5), pitch: 8, color: .black.opacity(0.55)).frame(height: 5)
-                }
-            }
-        }
-        .frame(height: 16)
-        .clipShape(RoundedRectangle(cornerRadius: 3))
-        .accessibilityElement()
-        .accessibilityLabel("Install progress")
-        .accessibilityValue("\(Int(fraction * 100)) percent")
     }
 }
 

@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// One film stock drawn as a frame of 35 mm negative: the preview graded through the look, with the stock's name as edge print.
+/// One film stock as a browser cell: the preview graded through the look, its name, and its versions.
 struct FilmStockCard: View {
     let stock: FilmStock
     let model: FoundryModel
     let compare: () -> Void
     @State private var graded: CGImage?
     @State private var isHovered = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSelected: Bool { model.isSelected(stock) }
     private var isInstalled: Bool { stock.variants.contains(where: model.isInstalled) }
@@ -16,19 +15,14 @@ struct FilmStockCard: View {
     private var previewKey: String {
         "\(shownVariant.url.path)|\(model.ungradedPreview.map { ObjectIdentifier($0).hashValue } ?? 0)"
     }
-    private var outlineColor: Color {
-        if isSelected { return Theme.ember }
-        return isHovered ? .white.opacity(0.22) : .white.opacity(0.04)
-    }
-    /// Edge print names the version when it isn't the normal one: "PORTRA 400 ▸ +".
-    private var edgePrintName: String {
-        let name = stock.name.uppercased()
-        return stock.variants.count > 1 && shownVariant.label != "Normal" ? "\(name) ▸ \(shownVariant.label)" : name
+    private var cellFill: Color {
+        if isSelected { return Theme.ember.opacity(0.16) }
+        return isHovered ? .white.opacity(0.08) : Theme.cell
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button { model.toggle(stock) } label: { negativeFrame }
+            Button { model.toggle(stock) } label: { cell }
                 .buttonStyle(.plain)
                 .overlay(alignment: .topLeading) { if isHovered { compareButton } }
                 .onHover { isHovered = $0 }
@@ -42,10 +36,9 @@ struct FilmStockCard: View {
                 .accessibilityValue(isInstalled ? "Installed" : "")
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             if stock.variants.count > 1 {
-                HStack(spacing: 5) {
-                    ForEach(stock.variants) { VariantChip(variant: $0, model: model) }
+                HStack(spacing: 4) {
+                    ForEach(stock.variants) { VariantToggle(variant: $0, model: model) }
                 }
-                .padding(.leading, 2)
             }
         }
         .task(id: previewKey) {
@@ -57,56 +50,40 @@ struct FilmStockCard: View {
     private var compareButton: some View {
         Button(action: compare) {
             Image(systemName: "rectangle.split.2x1")
-                .font(.callout.weight(.semibold))
-                .padding(7)
-                .background(.ultraThinMaterial, in: Circle())
+                .padding(6)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
         }
         .buttonStyle(.plain)
-        .padding(.top, 22)
-        .padding(.leading, 16)
+        .padding(14)
         .help("Compare before and after, larger")
         .accessibilityLabel("Compare \(stock.name) before and after")
     }
 
-    private var negativeFrame: some View {
-        VStack(spacing: 0) {
-            SprocketRow().frame(height: 16)
+    private var cell: some View {
+        VStack(alignment: .leading, spacing: 7) {
             preview
                 .aspectRatio(3 / 2, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 2))
-                .padding(.horizontal, 10)
-            SprocketRow().frame(height: 16)
-            HStack(spacing: 8) {
-                Text(edgePrintName).lineLimit(1)
+            HStack(spacing: 6) {
+                Text(stock.name).font(.callout.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 0)
-                if isInstalled { Text("● INSTALLED").opacity(0.75) }
+                if isInstalled {
+                    Image(systemName: "checkmark.circle")
+                        .foregroundStyle(.secondary)
+                        .help("Installed in Capture One")
+                }
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.ember)
+                }
             }
-            .font(Theme.edgePrintFont)
-            .tracking(0.8)
-            .foregroundStyle(Theme.edgePrint)
-            .padding(.horizontal, 12)
-            .padding(.bottom, 9)
+            .padding(.horizontal, 2)
         }
-        .background(Theme.filmBase, in: RoundedRectangle(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(outlineColor, lineWidth: isSelected ? 2 : 1) }
-        .overlay(alignment: .topTrailing) {
-            if isSelected {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title2)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Theme.ember)
-                    .shadow(color: Theme.ember.opacity(0.8), radius: 6)
-                    .offset(x: 8, y: -8)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
-            }
-        }
-        // Halation: a selected frame glows like light blooming through an overexposed negative, as in the app icon.
-        .shadow(color: isSelected ? Theme.ember.opacity(0.55) : .black.opacity(isHovered ? 0.55 : 0.35),
-                radius: isSelected ? 18 : (isHovered ? 16 : 8), y: isSelected ? 0 : (isHovered ? 8 : 4))
-        .scaleEffect(isHovered && !reduceMotion ? 1.015 : 1)
+        .padding(8)
+        .background(cellFill, in: RoundedRectangle(cornerRadius: 6))
+        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(isSelected ? Theme.ember : .clear, lineWidth: 1.5) }
         .contentShape(Rectangle())
-        .animation(.spring(response: 0.28, dampingFraction: 0.78), value: isSelected)
-        .animation(.easeOut(duration: 0.18), value: isHovered)
+        .animation(.easeOut(duration: 0.12), value: isSelected)
+        .animation(.easeOut(duration: 0.12), value: isHovered)
     }
 
     @ViewBuilder private var preview: some View {
@@ -117,26 +94,22 @@ struct FilmStockCard: View {
                 Image(decorative: graded, scale: 1).resizable().opacity(model.strengthPercent / 100)
             }
         } else {
-            Color.black.overlay { ProgressView().controlSize(.small) }
+            Color.black.opacity(0.3).overlay { ProgressView().controlSize(.small) }
         }
     }
 }
 
 /// One version of a stock (−, normal, +…). Several can be installed side by side.
-private struct VariantChip: View {
+private struct VariantToggle: View {
     let variant: LookVariant
     let model: FoundryModel
 
     private var isOn: Bool { model.selectedLooks.contains(variant.url) }
 
     var body: some View {
-        Toggle(isOn: Binding { isOn } set: { _ in model.toggle(variant) }) {
-            HStack(spacing: 4) {
-                Text(variant.label)
-                if model.isInstalled(variant) { Circle().fill(Theme.edgePrint).frame(width: 4, height: 4) }
-            }
-        }
-        .toggleStyle(ChipToggleStyle(isCompact: true))
-        .help(model.isInstalled(variant) ? "\(variant.fileName) · installed" : variant.fileName)
+        Toggle(variant.label, isOn: Binding { isOn } set: { _ in model.toggle(variant) })
+            .toggleStyle(.button)
+            .controlSize(.small)
+            .help(model.isInstalled(variant) ? "\(variant.fileName), installed" : variant.fileName)
     }
 }
